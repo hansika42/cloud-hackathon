@@ -1,0 +1,14 @@
+ Project Structure
+
+cloud-hackathon/
+├── backend/
+│   ├── server.js
+│   ├── package.json
+│   └── .env
+└── frontend/
+    ├── src/
+    │   ├── api/client.js
+    │   ├── pages/Login.jsx
+    │   ├── pages/Dashboard.jsx
+    │   └── index.css
+    └── package.json
