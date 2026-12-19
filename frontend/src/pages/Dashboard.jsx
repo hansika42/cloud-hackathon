@@ -9,6 +9,14 @@ const eventBadgeClass = (action) => {
   return "badge-terminated";
 };
 
+const DEFAULT_OS_IMAGES = [
+  "Ubuntu 22.04 LTS",
+  "Ubuntu 24.04 LTS",
+  "Debian 12",
+  "CentOS Stream 9",
+  "Alpine Linux"
+];
+
 export default function Dashboard({ user, onLogout }) {
   const isAdmin = user.role === "admin";
   const [hostData, setHostData] = useState({ hosts: [], policy: "Best-Fit", osImages: [], parameters: {} });
@@ -122,6 +130,7 @@ export default function Dashboard({ user, onLogout }) {
   const activeHostsCount = hostData.hosts.filter((h) => h.status === "active").length;
   const runningVMsCount = vms.filter((vm) => vm.state === "Running").length;
   const totalVCPUUsed = hostData.hosts.reduce((sum, h) => sum + (h.usedVCPU || 0), 0);
+  const osOptions = hostData.osImages?.length ? hostData.osImages : DEFAULT_OS_IMAGES;
 
   return (
     <div>
@@ -269,9 +278,14 @@ export default function Dashboard({ user, onLogout }) {
             </label>
             <label style={{ margin: 0 }}>
               OS Image
-              <select value={newVM.osImage} onChange={(e) => setNewVM({ ...newVM, osImage: e.target.value })}>
-                {hostData.osImages.map((img) => (
-                  <option key={img} value={img}>{img}</option>
+              <select
+                value={newVM.osImage}
+                onChange={(e) => setNewVM({ ...newVM, osImage: e.target.value })}
+              >
+                {osOptions.map((img) => (
+                  <option key={img} value={img} style={{ background: "#0f172a", color: "#f1f5f9" }}>
+                    {img}
+                  </option>
                 ))}
               </select>
             </label>
