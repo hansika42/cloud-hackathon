@@ -2,12 +2,15 @@ const dns = require("node:dns");
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 require("dotenv").config();
-// ... rest of your server.js code
-// require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./src/config/db");
 const config = require("./src/config/systemConfig");
+
+const authRoutes = require("./src/routes/authRoutes");
+const hostRoutes = require("./src/routes/hostRoutes");
+const vmRoutes = require("./src/routes/vmRoutes");
+const billingRoutes = require("./src/routes/billingRoutes");
 
 const app = express();
 
@@ -26,6 +29,12 @@ app.get("/health", (req, res) => {
 app.get("/", (req, res) => {
   res.send("NimbusLab API is running");
 });
+
+// API Routes
+app.use("/api/auth", authRoutes);
+app.use("/api/hosts", hostRoutes);
+app.use("/api/vms", vmRoutes);
+app.use("/api/billing", billingRoutes);
 
 const PORT = process.env.PORT || 5000;
 
