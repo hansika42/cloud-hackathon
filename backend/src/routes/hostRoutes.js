@@ -88,11 +88,12 @@ router.post("/consolidate", protect, adminOnly, async (req, res) => {
       }
     }
 
-    // Power off empty hosts, keep used hosts active
+    // Power off empty hosts, but keep Host-1 active
     let poweredOffCount = 0;
     for (const c of capacity) {
-      const newStatus = c.used ? "active" : "powered_off";
-      if (!c.used) poweredOffCount++;
+      const shouldStayActive = c.used || c.hostId === "Host-1";
+      const newStatus = shouldStayActive ? "active" : "powered_off";
+      if (!shouldStayActive) poweredOffCount++;
       await Host.findOneAndUpdate({ hostId: c.hostId }, { status: newStatus });
     }
 
@@ -110,5 +111,20 @@ router.post("/consolidate", protect, adminOnly, async (req, res) => {
 
 // Helper export for vmRoutes to read current policy
 router.getActivePolicy = () => activePolicy;
+
+// POST /api/hosts/reset - Admin only: clear all VMs & EventLogs and reactivate all hosts
+router.post("/reset", protect, adminOnly, async (req, res) => {
+  try {
+    await VM.deleteMany({});
+    await EventLog.deleteMany({});
+    await Host.updateMany({}, { status: "active" });
+
+    res.json({
+      message: "System reset complete: all VMs and logs cleared, all hosts set to active."
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
 
 module.exports = router;
