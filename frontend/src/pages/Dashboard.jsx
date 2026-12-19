@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
 import api from "../api/client";
 
+const eventBadgeClass = (action) => {
+  if (action === "CREATE") return "badge-running";
+  if (action === "START") return "badge-start";
+  if (action === "STOP") return "badge-stopped";
+  if (action === "MIGRATE") return "badge-migrate";
+  return "badge-terminated";
+};
+
 export default function Dashboard({ user, onLogout }) {
   const isAdmin = user.role === "admin";
   const [hostData, setHostData] = useState({ hosts: [], policy: "Best-Fit", osImages: [], parameters: {} });
@@ -111,6 +119,10 @@ export default function Dashboard({ user, onLogout }) {
     }
   };
 
+  const activeHostsCount = hostData.hosts.filter((h) => h.status === "active").length;
+  const runningVMsCount = vms.filter((vm) => vm.state === "Running").length;
+  const totalVCPUUsed = hostData.hosts.reduce((sum, h) => sum + (h.usedVCPU || 0), 0);
+
   return (
     <div>
       <nav className="navbar">
@@ -132,6 +144,29 @@ export default function Dashboard({ user, onLogout }) {
             {msg.text}
           </div>
         )}
+
+        {/* KPI Summary Strip */}
+        <div className="kpi-grid">
+          <div className="kpi-card">
+            <div className="kpi-label">Active Hosts</div>
+            <div className="kpi-value" style={{ color: "#34d399" }}>
+              <span className="pulse-dot" />
+              {activeHostsCount} / {hostData.hosts.length}
+            </div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-label">Running VMs</div>
+            <div className="kpi-value" style={{ color: "#60a5fa" }}>{runningVMsCount}</div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-label">Total vCPU Used</div>
+            <div className="kpi-value" style={{ color: "#c084fc" }}>{totalVCPUUsed}</div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-label">Current Bill</div>
+            <div className="kpi-value" style={{ color: "#fbbf24" }}>₹{billing.grandTotal.toFixed(2)}</div>
+          </div>
+        </div>
 
         {/* Admin Controls */}
         {isAdmin && (
@@ -177,6 +212,7 @@ export default function Dashboard({ user, onLogout }) {
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
                   <strong>{h.hostId}</strong>
                   <span className={`badge ${h.status === "active" ? "badge-running" : "badge-off"}`}>
+                    {h.status === "active" && <span className="pulse-dot" />}
                     {h.status}
                   </span>
                 </div>
@@ -200,7 +236,18 @@ export default function Dashboard({ user, onLogout }) {
 
         {/* Create VM Form */}
         <div className="card" style={{ marginBottom: 24 }}>
-          <h3 style={{ marginBottom: 12 }}>Launch New VM</h3>
+          <h3 style={{ marginBottom: 10 }}>Launch New VM</h3>
+          <div className="preset-row">
+            <button type="button" className="preset-chip" onClick={() => setNewVM({ ...newVM, vcpu: 1, ramGB: 2 })}>
+              Small (1 vCPU / 2 GB)
+            </button>
+            <button type="button" className="preset-chip" onClick={() => setNewVM({ ...newVM, vcpu: 2, ramGB: 4 })}>
+              Medium (2 vCPU / 4 GB)
+            </button>
+            <button type="button" className="preset-chip" onClick={() => setNewVM({ ...newVM, vcpu: 4, ramGB: 8 })}>
+              Large (4 vCPU / 8 GB)
+            </button>
+          </div>
           <form onSubmit={handleCreateVM} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, alignItems: "end" }}>
             <label style={{ margin: 0 }}>
               VM Name
@@ -228,7 +275,7 @@ export default function Dashboard({ user, onLogout }) {
                 ))}
               </select>
             </label>
-            <button type="submit" className="btn btn-primary" style={{ height: 38 }}>Create VM</button>
+            <button type="submit" className="btn btn-primary" style={{ height: 36 }}>Create VM</button>
           </form>
         </div>
 
@@ -259,7 +306,10 @@ export default function Dashboard({ user, onLogout }) {
                     <td>{vm.vcpu} vCPU / {vm.ramGB} GB</td>
                     <td>{vm.osImage}</td>
                     <td>
-                      <span className={`badge badge-${vm.state.toLowerCase()}`}>{vm.state}</span>
+                      <span className={`badge badge-${vm.state.toLowerCase()}`}>
+                        {vm.state === "Running" && <span className="pulse-dot" />}
+                        {vm.state}
+                      </span>
                     </td>
                     <td style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                       {vm.state === "Running" && (
@@ -352,7 +402,7 @@ export default function Dashboard({ user, onLogout }) {
                 events.map((ev) => (
                   <tr key={ev._id}>
                     <td>{new Date(ev.timestamp).toLocaleString()}</td>
-                    <td><strong>{ev.action}</strong></td>
+                    <td><span className={`badge ${eventBadgeClass(ev.action)}`}>{ev.action}</span></td>
                     <td>{ev.vmName}</td>
                     <td>{ev.tenantId}</td>
                     <td>{ev.fromHostId || "-"} → {ev.toHostId || "-"}</td>

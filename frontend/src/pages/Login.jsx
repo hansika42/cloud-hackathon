@@ -2,8 +2,8 @@ import { useState } from "react";
 import api from "../api/client";
 
 export default function Login({ onLogin }) {
-  const [isRegister, setIsRegister] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", password: "", tenantId: "" });
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -12,70 +12,62 @@ export default function Login({ onLogin }) {
     setError("");
     setLoading(true);
     try {
-      const endpoint = isRegister ? "/api/auth/register" : "/api/auth/login";
-      const { data } = await api.post(endpoint, form);
-      localStorage.setItem("nimbus_token", data.token);
-      localStorage.setItem("nimbus_user", JSON.stringify(data.user));
+      const { data } = await api.post("/api/auth/login", { email, password });
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
       onLogin(data.user);
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      setError(err.response?.data?.message || "Invalid email or password");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-      <div className="card" style={{ width: "100%", maxWidth: 420 }}>
-        <h2 style={{ marginBottom: 4 }}>NimbusLab Console</h2>
-        <p style={{ color: "var(--muted)", fontSize: 13, marginBottom: 20 }}>
-          {isRegister ? "Register a new tenant group" : "Sign in to manage your lab VMs"}
-        </p>
+    <div className="sky-page">
+      <div className="cloud cloud-1" />
+      <div className="cloud cloud-2" />
+      <div className="cloud cloud-3" />
+      <div className="cloud cloud-4" />
 
-        {error && <div className="alert alert-error">{error}</div>}
+      <div className="login-card-pink">
+        <h1>NimbusLab</h1>
+        <p className="login-sub">Cloud Virtualisation & Resource Dashboard</p>
+
+        {error && (
+          <div className="alert alert-error" style={{ background: "rgba(255,255,255,0.85)", color: "#b91c1c" }}>
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
-          {isRegister && (
-            <>
-              <label>
-                Full Name / Group Name
-                <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="CSE Lab Group 2" />
-              </label>
-              <label>
-                Tenant ID
-                <input required value={form.tenantId} onChange={(e) => setForm({ ...form, tenantId: e.target.value })} placeholder="TENANT-2" />
-              </label>
-            </>
-          )}
           <label>
             Email
-            <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="admin@nimbuslab.local" />
+            <input
+              type="email"
+              required
+              placeholder="admin@nimbuslab.local"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </label>
           <label>
             Password
-            <input type="password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="••••••••" />
+            <input
+              type="password"
+              required
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
           </label>
-
-          <button className="btn btn-primary" style={{ width: "100%", padding: 10 }} disabled={loading}>
-            {loading ? "Please wait..." : isRegister ? "Create Tenant Account" : "Sign In"}
+          <button type="submit" className="login-btn-pink" disabled={loading}>
+            {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
-        <div style={{ marginTop: 16, textAlign: "center", fontSize: 13, color: "var(--muted)" }}>
-          {isRegister ? "Already have an account?" : "New tenant group?"}{" "}
-          <button
-            type="button"
-            onClick={() => { setIsRegister(!isRegister); setError(""); }}
-            style={{ background: "none", border: "none", color: "var(--primary)", cursor: "pointer", fontWeight: 600 }}
-          >
-            {isRegister ? "Sign In" : "Register"}
-          </button>
-        </div>
-
-        <div style={{ marginTop: 18, paddingTop: 12, borderTop: "1px solid var(--border)", fontSize: 12, color: "var(--muted)" }}>
-          <strong>Demo logins:</strong><br />
-          Admin: admin@nimbuslab.local / admin123<br />
-          Tenant: tenant1@nimbuslab.local / tenant123
+        <div className="login-hint">
+          Demo Admin: <strong>admin@nimbuslab.local</strong> / <strong>admin123</strong>
         </div>
       </div>
     </div>
